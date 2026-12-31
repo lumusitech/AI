@@ -80,9 +80,6 @@ Cuando exista un test ejecutable, determinista y con resultado esperado claro: t
 - **Cross-machine transfer:** To move the graph to another machine, offer `/memory-export` (produces a Markdown document with an embedded JSONL block) and import it there with `/memory-import` (replaces, does not merge).
 - **Session-close offer:** At the end of a session, if the memory graph changed and the user is finishing work, offer to run `/memory-export` so the graph can be carried to another machine. **Only act when the user asks** — never export, import, or transfer memory automatically.
 
-### 5. `playwright` (E2E & UI Browser Verification)
-- **Directive:** Use `playwright` MCP to execute end-to-end browser tests, capture UI states, inspect rendered DOM elements, and verify frontend integration in dynamic applications.
-
 ---
 
 ## 📚 Skill Usage & Fresher Rules

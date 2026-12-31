@@ -1,6 +1,6 @@
 # 🧠 Lumusitech AI Workspace
 
-> Centralized AI workspace: curated skills (count with `./scripts/skills-count.sh`), custom stack skills (Angular 22+, Spring Boot 4.x, Java 21/25, MercadoPago), planning skills (Wayfinder suite, WBS, estimate-costs, plan-phases), a `/tdd` test-first skill, `review` / `rdd` / `judgment-day` / `skill-creator` / `work-unit-commits` / `memory` / `conventional-commits` / `branch-pr` / `issue-creation` / `chained-pr` / `cognitive-doc-design` / `skill-improver` / `skill-registry`, and 6 core MCP integrations (`context7`, `codegraph`, `codebase-memory`, `github`, `memory`, `playwright`) synced seamlessly across macOS, Linux, WSL2, and Windows (PowerShell 7).
+> Centralized AI workspace: curated skills (count with `./scripts/skills-count.sh`), custom stack skills (Angular 22+, Spring Boot 4.x, Java 21/25, MercadoPago), planning skills (Wayfinder suite, WBS, estimate-costs, plan-phases), a `/tdd` test-first skill, `review` / `rdd` / `judgment-day` / `skill-creator` / `work-unit-commits` / `memory` / `conventional-commits` / `branch-pr` / `issue-creation` / `chained-pr` / `cognitive-doc-design` / `skill-improver` / `skill-registry`, and 5 core MCP integrations (`context7`, `codegraph`, `codebase-memory`, `github`, `memory`) synced seamlessly across macOS, Linux, WSL2, and Windows (PowerShell 7).
 
 This repository serves as the single source of truth for **OpenCode** and **Antigravity (App / IDE / CLI)**. It enforces strict architectural patterns, modern framework standards, zero-token security, and uncompromised code quality.
 
@@ -28,7 +28,7 @@ All AI agents in this workspace operate under strict directives defined in [`AGE
 
 ## 🛠️ MCP (Model Context Protocol) Integrations
 
-The workspace configures 6 MCP servers for OpenCode and Antigravity. They are **installed locally by `setup.sh` / `setup.ps1`** (from `package.json`, with `pnpm` → `corepack pnpm` → `npm` fallback) and exposed on `PATH` via `~/.local/bin`, so neither agent resolves or downloads packages from the registry at startup (no `npx -y`):
+The workspace configures 5 MCP servers for OpenCode and Antigravity. They are **installed locally by `setup.sh` / `setup.ps1`** (from `package.json`, with `pnpm` → `corepack pnpm` → `npm` fallback) and exposed on `PATH` via `~/.local/bin`, so neither agent resolves or downloads packages from the registry at startup (no `npx -y`):
 
 | Server | Binary | Package | Requires |
 |---|---|---|---|
@@ -36,7 +36,6 @@ The workspace configures 6 MCP servers for OpenCode and Antigravity. They are **
 | `context7` | `context7-mcp` | `@upstash/context7-mcp` | — |
 | `github` | `github-mcp-bridge` (wraps `mcp-server-github`) | `@modelcontextprotocol/server-github` | `gh auth login` (keyring); optional `GITHUB_MCP_TOKEN` |
 | `memory` | `mcp-server-memory` | `@modelcontextprotocol/server-memory` | — |
-| `playwright` | `playwright-mcp` | `@playwright/mcp` | Chrome (installed) **or** Chromium (auto-downloaded) |
 | `codebase-memory-mcp` | `codebase-memory-mcp` | `codebase-memory-mcp` | — |
 
 - **`context7`**: Official documentation lookup for libraries, frameworks, and SDKs.
@@ -44,17 +43,6 @@ The workspace configures 6 MCP servers for OpenCode and Antigravity. They are **
 - **`codebase-memory-mcp`**: Graph-based code intelligence for AI agents. Its native runtime is fetched by the package's own postinstall (same pattern as `codegraph`).
 - **`github`**: PR, issue, and workflow management. Runs through `scripts/github-mcp-bridge.mjs`, which takes the token from the `gh` keyring (`gh auth token`) instead of a `.env` variable, so a stale PAT cannot break it.
 - **`memory`**: Long-term persistent memory across chat sessions.
-- **`playwright`**: End-to-end browser testing and UI visual inspection. Uses the **installed Chrome** when available, falling back to a downloaded **Chromium** otherwise (see below).
-
-### Playwright browser (Chrome → Chromium fallback)
-
-`setup.sh` / `setup.ps1` detect whether Google Chrome is installed and resolve the browser **automatically**, writing `PLAYWRIGHT_BROWSER` to `~/.agent/.env` (idempotent, re-resolved on every run):
-
-- **macOS**: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`
-- **Linux**: `google-chrome`, `google-chrome-stable`, or `google-chrome-beta` on `PATH`
-- **Windows**: `%ProgramFiles%\Google\Chrome\Application\chrome.exe`, the `(x86)` variant, or `%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe`
-
-If Chrome is present the value is `chrome` (uses the system browser, no download); otherwise `chromium` (Playwright downloads Chromium to `~/.cache/ms-playwright/` on first use). The variable is consumed via `PLAYWRIGHT_MCP_BROWSER` (env var) in `opencode.jsonc` and `mcp.json`.
 
 ### Prerequisites per machine
 
@@ -221,7 +209,7 @@ Key points:
 
 - **Skills** are auto-discovered and each one is exposed as a slash command (`/<skill-name>`). Antigravity frontmatter only needs `name` + `description`; `disable-model-invocation` is not part of its schema.
 - **Rules:** instead of a duplicated `GEMINI.md`, the repo links `AGENTS.md` (the same file OpenCode reads) as an always-on global rule. Antigravity also supports modular rules in `~/.gemini/config/rules/*.md` (with a `trigger` frontmatter) and per-directory `AGENTS.md`.
-- **MCP** uses the standard `mcpServers` schema. `setup.sh` / `setup.ps1` **generate** `mcp_config.json` from `mcp.json` with `MEMORY_FILE_PATH` and `PLAYWRIGHT_BROWSER` resolved, because Antigravity does not expand `${VAR}` placeholders.
+- **MCP** uses the standard `mcpServers` schema. `setup.sh` / `setup.ps1` **generate** `mcp_config.json` from `mcp.json` with `MEMORY_FILE_PATH` resolved, because Antigravity does not expand `${VAR}` placeholders.
 - **Hooks** use Antigravity's native lifecycle events: `env-protection` runs on `PreToolUse` and `notifications` on `Stop`. On Windows, `setup.ps1` generates `hooks.json` from `hooks.windows.json` with absolute paths (Antigravity's hook shell cannot expand `~`).
 - **CLI:** the Antigravity CLI (`agy`) reads global skills from `~/.gemini/antigravity-cli/skills` and plugins from `~/.gemini/antigravity-cli/plugins`; it can also install the repo as a plugin bundle (`agy plugin install <path>`).
 - **Plugins:** the repo's own `plugins/` are OpenCode JS plugins (not portable). For a one-command install across Antigravity surfaces, the same skills/rules/MCP/hooks can be packaged as an Antigravity plugin (`plugin.json` + `skills/` + `rules/` + `mcp_config.json` + `hooks.json`).
@@ -424,9 +412,9 @@ For a single large task, once the plan/tickets exist, execute it phase by phase:
 
 ## 🔑 Loading Credentials for MCP Servers
 
-MCP servers that need values from your environment declare them in `opencode.jsonc` with the `{env:VAR}` syntax (see `memory` → `MEMORY_FILE_PATH` and `playwright` → `PLAYWRIGHT_BROWSER`). OpenCode reads **process environment variables**, not the `.env` file directly — so merely having a variable in `~/.agent/.env` is **not enough** for the MCP server to pick it up.
+MCP servers that need values from your environment declare them in `opencode.jsonc` with the `{env:VAR}` syntax (see `memory` → `MEMORY_FILE_PATH`). OpenCode reads **process environment variables**, not the `.env` file directly — so merely having a variable in `~/.agent/.env` is **not enough** for the MCP server to pick it up.
 
-> The `github` server is the exception: it runs through `scripts/github-mcp-bridge.mjs` and takes its token from the `gh` keyring (`gh auth token`), falling back to `GITHUB_MCP_TOKEN` only when the keyring has no entry. Keep `GITHUB_TOKEN` **out** of `.env` (see below). The rest of the credentials (`MEMORY_FILE_PATH`, `PLAYWRIGHT_BROWSER`, other tokens) still need to be exported.
+> The `github` server is the exception: it runs through `scripts/github-mcp-bridge.mjs` and takes its token from the `gh` keyring (`gh auth token`), falling back to `GITHUB_MCP_TOKEN` only when the keyring has no entry. Keep `GITHUB_TOKEN` **out** of `.env` (see below). The rest of the credentials (`MEMORY_FILE_PATH`, other tokens) still need to be exported.
 
 ### Why `GITHUB_TOKEN` must stay out of `.env`
 

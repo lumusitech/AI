@@ -23,13 +23,6 @@
       "env": {
         "MEMORY_FILE_PATH": "${MEMORY_FILE_PATH}"
       }
-    },
-    "playwright": {
-      "command": "playwright-mcp",
-      "args": [],
-      "env": {
-        "PLAYWRIGHT_MCP_BROWSER": "${PLAYWRIGHT_BROWSER}"
-      }
     }
   }
 }

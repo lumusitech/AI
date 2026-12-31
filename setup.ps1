@@ -333,8 +333,7 @@ $MCP_BINS = @(
     'codegraph-mcp',
     'context7-mcp',
     'mcp-server-github',
-    'mcp-server-memory',
-    'playwright-mcp'
+    'mcp-server-memory'
 )
 foreach ($bin in $MCP_BINS) {
     $realShim = Join-Path $REPO_DIR "node_modules\.bin\${bin}.cmd"
@@ -382,38 +381,12 @@ if ($userPath -notlike "*${LOCAL_BIN_DIR}*") {
     Write-Host "  • Added ${LOCAL_BIN_DIR} to user PATH (restart terminal to apply)."
 }
 
-# Detect Chrome for playwright; fall back to chromium when absent.
-Write-Host "🌐 Detecting browser for playwright MCP..."
-$PLAYWRIGHT_BROWSER = 'chromium'
-$chromeCandidates = @(
-    "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
-    "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
-    "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe"
-)
-foreach ($c in $chromeCandidates) {
-    if ($c -and (Test-Path -LiteralPath $c)) { $PLAYWRIGHT_BROWSER = 'chrome'; break }
-}
-Write-Host "  • PLAYWRIGHT_BROWSER=${PLAYWRIGHT_BROWSER}"
-
-$envFile = Join-Path $REPO_DIR '.env'
-if (Test-Path -LiteralPath $envFile) {
-    $lines = [System.IO.File]::ReadAllLines($envFile)
-    $newLine = "PLAYWRIGHT_BROWSER=${PLAYWRIGHT_BROWSER}"
-    $found = $false
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i] -match '^PLAYWRIGHT_BROWSER=') { $lines[$i] = $newLine; $found = $true; break }
-    }
-    if (-not $found) {
-        $lines = $lines + @('', '# Resolved by setup.ps1 (chrome if installed, else chromium). Do not edit manually.', $newLine)
-    }
-    [System.IO.File]::WriteAllLines($envFile, $lines, (New-Object System.Text.UTF8Encoding($false)))
-}
-
 # Antigravity MCP config: Antigravity does not expand ${VAR} in mcp_config.json
 # env values, so generate the file with machine-specific values resolved.
 $MCP_TARGET = Join-Path $GEMINI_CONFIG_DIR 'mcp_config.json'
 if (Test-Path -LiteralPath $MCP_TARGET) { Remove-Item -Path $MCP_TARGET -Force -ErrorAction SilentlyContinue }
 $mcpData = Get-Content -LiteralPath (Join-Path $REPO_DIR 'mcp.json') -Raw | ConvertFrom-Json
+$envFile = Join-Path $REPO_DIR '.env'
 $memPath = ''
 if (Test-Path -LiteralPath $envFile) {
     $memMatch = Select-String -LiteralPath $envFile -Pattern '^\s*MEMORY_FILE_PATH=(.*)$' | Select-Object -Last 1
@@ -424,7 +397,6 @@ foreach ($serverProp in $mcpData.mcpServers.PSObject.Properties) {
     if ($null -ne $envProp -and $null -ne $envProp.Value) {
         foreach ($p in $envProp.Value.PSObject.Properties) {
             if ($p.Value -eq '${MEMORY_FILE_PATH}' -and $memPath) { $p.Value = $memPath }
-            elseif ($p.Value -eq '${PLAYWRIGHT_BROWSER}') { $p.Value = $PLAYWRIGHT_BROWSER }
         }
     }
 }
@@ -611,8 +583,7 @@ $MCP_BINS_VERIFY = @(
     'codegraph-mcp',
     'context7-mcp',
     'mcp-server-github',
-    'mcp-server-memory',
-    'playwright-mcp'
+    'mcp-server-memory'
 )
 $MCP_OK = 0
 $MCP_FAIL = 0
@@ -716,14 +687,13 @@ Write-Host "  • OpenCode Config:      ${OPENCODE_CONFIG_DIR}\opencode.jsonc"
 Write-Host "  • OpenCode DCP:         ${OPENCODE_CONFIG_DIR}\dcp.jsonc"
 Write-Host "  • OpenCode TUI:         ${OPENCODE_CONFIG_DIR}\tui.json"
 Write-Host "  • OpenCode CLI:         ${OPENCODE_CONFIG_DIR}\cli.json"
-Write-Host "  • Playwright Browser:   ${PLAYWRIGHT_BROWSER}"
 Write-Host "  • Memoria Local:        $env:MEMORY_FILE_PATH (o ~/.local/share/opencode/memory/<user>.jsonl)"
 Write-Host "  • OpenCode Directives:  ${OPENCODE_CONFIG_DIR}\AGENTS.md"
 Write-Host "  • Antigravity Skills:   ${GEMINI_CONFIG_DIR}\skills"
 Write-Host "  • Antigravity Rules:    ${GEMINI_CONFIG_DIR}\AGENTS.md"
 Write-Host "  • Antigravity MCPs:     ${GEMINI_CONFIG_DIR}\mcp_config.json"
 Write-Host "  • Antigravity Hooks:    ${GEMINI_CONFIG_DIR}\hooks.json"
-Write-Host "  • MCPs Configured:      context7, codegraph, codebase-memory, github, memory, playwright"
+Write-Host "  • MCPs Configured:      context7, codegraph, codebase-memory, github, memory"
 Write-Host "----------------------------------------------------------------------"
 Write-Host "  💡 Planning pipeline: wayfinder → setup-matt-pocock-skills → to-spec →"
 Write-Host "     create-work-breakdown-structure → estimate-costs → to-tickets"

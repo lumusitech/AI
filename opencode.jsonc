@@ -56,15 +56,6 @@
       "environment": {
         "MEMORY_FILE_PATH": "{env:MEMORY_FILE_PATH}"
       }
-    },
-    "playwright": {
-      "type": "local",
-      "command": [
-        "playwright-mcp"
-      ],
-      "environment": {
-        "PLAYWRIGHT_MCP_BROWSER": "{env:PLAYWRIGHT_BROWSER}"
-      }
     }
   }
 }

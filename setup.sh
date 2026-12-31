@@ -269,7 +269,6 @@ MCP_BINS=(
     "context7-mcp"
     "mcp-server-github"
     "mcp-server-memory"
-    "playwright-mcp"
 )
 for bin in "${MCP_BINS[@]}"; do
     src="${REPO_DIR}/node_modules/.bin/${bin}"
@@ -319,29 +318,6 @@ if [ -f "${REPO_DIR}/scripts/github-mcp-bridge.mjs" ]; then
     echo "  ✅ GitHub MCP bridge on PATH: github-mcp-bridge"
 fi
 
-# Detect Chrome for playwright; fall back to chromium when absent.
-# PLAYWRIGHT_BROWSER is consumed by opencode/antigravity via env (see
-# opencode.jsonc / mcp.json), so it must be loaded from .env on every shell.
-echo "🌐 Detecting browser for playwright MCP..."
-PLAYWRIGHT_BROWSER="chromium"
-if [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ]; then
-    PLAYWRIGHT_BROWSER="chrome"
-elif command -v google-chrome >/dev/null 2>&1 \
-    || command -v google-chrome-stable >/dev/null 2>&1 \
-    || command -v google-chrome-beta >/dev/null 2>&1; then
-    PLAYWRIGHT_BROWSER="chrome"
-fi
-echo "  • PLAYWRIGHT_BROWSER=${PLAYWRIGHT_BROWSER}"
-
-if [ -f "${REPO_DIR}/.env" ]; then
-    if grep -qE '^PLAYWRIGHT_BROWSER=' "${REPO_DIR}/.env"; then
-        sed -i.bak "s/^PLAYWRIGHT_BROWSER=.*/PLAYWRIGHT_BROWSER=${PLAYWRIGHT_BROWSER}/" "${REPO_DIR}/.env"
-        rm -f "${REPO_DIR}/.env.bak"
-    else
-        printf '\n# Resolved by setup.sh (chrome if installed, else chromium). Do not edit manually.\nPLAYWRIGHT_BROWSER=%s\n' "${PLAYWRIGHT_BROWSER}" >> "${REPO_DIR}/.env"
-    fi
-fi
-
 # Antigravity MCP config: Antigravity does not expand ${VAR} in mcp_config.json
 # env values, so generate the file with the machine-specific values resolved.
 MCP_TARGET="${GEMINI_CONFIG_DIR}/mcp_config.json"
@@ -350,14 +326,14 @@ MEM_PATH_RESOLVED=""
 if [ -f "${REPO_DIR}/.env" ]; then
     MEM_PATH_RESOLVED="$(grep -E '^MEMORY_FILE_PATH=' "${REPO_DIR}/.env" | tail -n1 | cut -d= -f2- | tr -d '"')"
 fi
-python3 - "${REPO_DIR}/mcp.json" "${MCP_TARGET}" "${MEM_PATH_RESOLVED}" "${PLAYWRIGHT_BROWSER}" <<'PYEOF'
+python3 - "${REPO_DIR}/mcp.json" "${MCP_TARGET}" "${MEM_PATH_RESOLVED}" <<'PYEOF'
 import json, sys
 
-src, dst, mem_path, browser = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+src, dst, mem_path = sys.argv[1], sys.argv[2], sys.argv[3]
 with open(src, encoding="utf-8") as f:
     data = json.load(f)
 
-subs = {"${MEMORY_FILE_PATH}": mem_path, "${PLAYWRIGHT_BROWSER}": browser}
+subs = {"${MEMORY_FILE_PATH}": mem_path}
 for server in data.get("mcpServers", {}).values():
     env = server.get("env")
     if isinstance(env, dict):
@@ -533,7 +509,6 @@ MCP_BINS_VERIFY=(
   "context7-mcp"
   "mcp-server-github"
   "mcp-server-memory"
-  "playwright-mcp"
 )
 
 # The MCP handshake below needs no credentials, but mcp-server-github reads
@@ -637,14 +612,13 @@ echo "  • OpenCode Config:      ${OPENCODE_CONFIG_DIR}/opencode.jsonc"
 echo "  • OpenCode DCP:         ${OPENCODE_CONFIG_DIR}/dcp.jsonc"
 echo "  • OpenCode TUI:         ${OPENCODE_CONFIG_DIR}/tui.json"
 echo "  • OpenCode CLI:         ${OPENCODE_CONFIG_DIR}/cli.json"
-echo "  • Playwright Browser:   ${PLAYWRIGHT_BROWSER}"
 echo "  • Memoria Local:        ${MEMORY_FILE_PATH:-~/.local/share/opencode/memory/<user>.jsonl}"
 echo "  • OpenCode Directives:  ${OPENCODE_CONFIG_DIR}/AGENTS.md"
 echo "  • Antigravity Skills:   ${GEMINI_CONFIG_DIR}/skills"
 echo "  • Antigravity Rules:    ${GEMINI_CONFIG_DIR}/AGENTS.md"
 echo "  • Antigravity MCPs:     ${GEMINI_CONFIG_DIR}/mcp_config.json"
 echo "  • Antigravity Hooks:    ${GEMINI_CONFIG_DIR}/hooks.json"
-echo "  • MCPs Configured:      context7, codegraph, codebase-memory, github, memory, playwright"
+echo "  • MCPs Configured:      context7, codegraph, codebase-memory, github, memory"
 echo "----------------------------------------------------------------------"
 echo "  💡 Planning pipeline: wayfinder → setup-matt-pocock-skills → to-spec →"
 echo "     create-work-breakdown-structure → estimate-costs → to-tickets"
